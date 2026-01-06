@@ -1,0 +1,368 @@
+// Prisma schema for CCQ Investment Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER MANAGEMENT
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  passwordHash  String
+  image         String?
+  emailVerified DateTime?
+  
+  subscriptionTier SubscriptionTier @default(FREE)
+  subscriptionStatus String @default("active")
+  subscriptionEnd DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  accounts      Account[]
+  goals         Goal[]
+  transactions  Transaction[]
+  lots          Lot[]
+  settings      UserSettings?
+  
+  @@index([email])
+}
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  PRO
+}
+
+model UserSettings {
+  id       String @id @default(cuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  theme    String @default("light")
+  currency String @default("VND")
+  language String @default("vi")
+  
+  // Display preferences
+  fontFamily String @default("mono")
+  colorScheme String @default("emerald")
+  
+  // Notification preferences
+  emailNotifications Boolean @default(true)
+  priceAlerts Boolean @default(true)
+  goalAlerts Boolean @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// ACCOUNTS (Broker Accounts)
+// ============================================
+
+model Account {
+  id            String @id @default(cuid())
+  userId        String
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  brokerName    String  // VCBS, SSI, VPS, etc.
+  accountNumber String
+  accountName   String?
+  
+  // API Integration
+  syncEnabled   Boolean @default(false)
+  apiKey        String?
+  apiSecret     String?
+  lastSyncAt    DateTime?
+  
+  status        String @default("active") // active, inactive
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  lots          Lot[]
+  transactions  Transaction[]
+  
+  @@unique([userId, accountNumber])
+  @@index([userId])
+}
+
+// ============================================
+// FUNDS (Danh sách CCQ)
+// ============================================
+
+model Fund {
+  id          String @id @default(cuid())
+  
+  symbol      String @unique  // VESAF, DCDS, TCBF
+  name        String          // Tên quỹ
+  fundType    FundType        // OPEN_END, CLOSED_END, ETF
+  
+  // Provider info
+  providerName String         // VinaCapital, Dragon Capital, SSI AM
+  providerCode String?
+  
+  // Current data
+  currentNav    Decimal @db.Decimal(15, 4)
+  previousNav   Decimal @db.Decimal(15, 4)
+  navDate       DateTime
+  
+  // Fund details
+  inceptionDate DateTime?
+  aum           Decimal? @db.Decimal(18, 2) // Assets Under Management
+  managementFee Decimal? @db.Decimal(5, 4)  // 1.5% = 0.0150
+  
+  // Categories
+  category      String?  // Cổ phiếu, Trái phiếu, Cân bằng, Thị trường tiền tệ
+  sector        String?  // Financial Services, Technology, etc.
+  country       String @default("Vietnam")
+  
+  // Data sources
+  fmarketEnabled Boolean @default(false)
+  yahooSymbol   String?
+  
+  status        String @default("active")
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  lots          Lot[]
+  priceHistory  PriceHistory[]
+  dividends     Dividend[]
+  
+  @@index([symbol])
+  @@index([fundType])
+}
+
+enum FundType {
+  OPEN_END      // Quỹ mở
+  CLOSED_END    // Quỹ đóng
+  ETF           // ETF
+}
+
+// ============================================
+// LOTS (Lô CCQ đã mua)
+// ============================================
+
+model Lot {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  fundId      String
+  fund        Fund   @relation(fields: [fundId], references: [id])
+  
+  accountId   String
+  account     Account @relation(fields: [accountId], references: [id])
+  
+  // Purchase details
+  quantity        Decimal @db.Decimal(15, 4)
+  purchasePrice   Decimal @db.Decimal(15, 4)  // NAV khi mua
+  purchaseDate    DateTime
+  
+  // Fees
+  purchaseFee     Decimal @db.Decimal(15, 2) @default(0)
+  
+  // Current status
+  remainingQty    Decimal @db.Decimal(15, 4)  // Số lượng còn lại (sau khi bán 1 phần)
+  status          String @default("active")    // active, sold, partial_sold
+  
+  // Calculated fields (có thể tính từ fund.currentNav)
+  costBasis       Decimal @db.Decimal(18, 2)  // quantity * purchasePrice + fees
+  
+  notes           String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  transactions  Transaction[]
+  
+  @@index([userId])
+  @@index([fundId])
+  @@index([accountId])
+  @@index([status])
+}
+
+// ============================================
+// TRANSACTIONS
+// ============================================
+
+model Transaction {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  lotId       String?
+  lot         Lot?   @relation(fields: [lotId], references: [id])
+  
+  accountId   String
+  account     Account @relation(fields: [accountId], references: [id])
+  
+  type        TransactionType
+  
+  // Transaction details
+  fundSymbol  String
+  quantity    Decimal @db.Decimal(15, 4)
+  price       Decimal @db.Decimal(15, 4)  // NAV tại thời điểm giao dịch
+  amount      Decimal @db.Decimal(18, 2)  // quantity * price
+  fee         Decimal @db.Decimal(15, 2) @default(0)
+  
+  transactionDate DateTime
+  settlementDate  DateTime?
+  
+  // Metadata
+  referenceNo     String?
+  notes           String?
+  source          String @default("manual") // manual, fmarket, email_import
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([accountId])
+  @@index([type])
+  @@index([transactionDate])
+}
+
+enum TransactionType {
+  BUY
+  SELL
+  DIVIDEND
+  FEE
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+// ============================================
+// PRICE HISTORY
+// ============================================
+
+model PriceHistory {
+  id      String @id @default(cuid())
+  fundId  String
+  fund    Fund   @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  
+  date    DateTime
+  nav     Decimal @db.Decimal(15, 4)
+  
+  // Additional data
+  volume  Decimal? @db.Decimal(18, 2)
+  high    Decimal? @db.Decimal(15, 4)
+  low     Decimal? @db.Decimal(15, 4)
+  
+  source  String @default("fmarket") // fmarket, yahoo, manual
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([fundId, date])
+  @@index([fundId, date])
+}
+
+// ============================================
+// DIVIDENDS
+// ============================================
+
+model Dividend {
+  id          String @id @default(cuid())
+  fundId      String
+  fund        Fund   @relation(fields: [fundId], references: [id])
+  
+  exDate      DateTime  // Ngày chốt quyền
+  paymentDate DateTime? // Ngày chi trả
+  
+  amountPerUnit Decimal @db.Decimal(15, 4)
+  
+  type        String @default("cash") // cash, reinvest
+  status      String @default("announced") // announced, paid
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([fundId])
+  @@index([exDate])
+}
+
+// ============================================
+// GOALS
+// ============================================
+
+model Goal {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String  // Mua Nhà, Mua Xe, Nghỉ Hưu
+  targetAmount Decimal @db.Decimal(18, 2)
+  currentAmount Decimal @db.Decimal(18, 2) @default(0)
+  
+  deadline    DateTime?
+  
+  // Allocation strategy (JSON)
+  // { "stocks": 50, "bonds": 50, "cash": 0 }
+  allocations Json?
+  
+  status      String @default("ongoing") // ongoing, achieved, cancelled
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+// ============================================
+// BENCHMARKS (VN-Index, etc.)
+// ============================================
+
+model Benchmark {
+  id      String @id @default(cuid())
+  
+  symbol  String @unique  // VNINDEX, VN30, HNX
+  name    String
+  
+  date    DateTime
+  value   Decimal @db.Decimal(15, 4)
+  change  Decimal @db.Decimal(10, 4)
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([symbol, date])
+  @@index([symbol, date])
+}
+
+// ============================================
+// API LOGS (For Fmarket integration tracking)
+// ============================================
+
+model ApiLog {
+  id          String @id @default(cuid())
+  
+  provider    String  // fmarket, yahoo, vnmarket
+  endpoint    String
+  method      String
+  
+  statusCode  Int
+  requestData Json?
+  responseData Json?
+  
+  duration    Int?    // milliseconds
+  error       String?
+  
+  createdAt DateTime @default(now())
+  
+  @@index([provider])
+  @@index([createdAt])
+}
