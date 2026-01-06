@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/utils';
 import { ArrowUpDown, Download, Filter, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import Sidebar from '@/components/Sidebar';
 
 export default function TransactionsPage() {
   const [filterType, setFilterType] = useState('all');
@@ -115,33 +116,16 @@ export default function TransactionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/demo" className="flex items-center gap-2 hover:opacity-80 transition">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center">
-              <ArrowUpDown className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold font-mono">CCQ Investment</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/demo" className="text-sm text-gray-600 hover:text-emerald-600 transition">
-              Dashboard
-            </Link>
-            <Link href="/" className="text-sm text-emerald-600 hover:text-emerald-700">
-              Trang chủ
-            </Link>
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 lg:ml-64">
+        <div className="container mx-auto px-4 py-8 max-w-7xl">
+          {/* Page Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">Transactions</h1>
+            <p className="text-gray-600">Complete history of all your investment transactions</p>
           </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Transactions</h1>
-          <p className="text-gray-600">Complete history of all your investment transactions</p>
-        </div>
 
         {/* Stats Cards */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -274,6 +258,7 @@ export default function TransactionsPage() {
               <p className="text-gray-500">No transactions found</p>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

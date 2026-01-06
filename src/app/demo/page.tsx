@@ -5,6 +5,7 @@ import { TrendingUp, TrendingDown, Wallet, Target, PieChart as PieChartIcon, Lin
 import Link from 'next/link';
 import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useState, useEffect } from 'react';
+import Sidebar from '@/components/Sidebar';
 
 // Mock data - used when database is not available
 const mockUser = {
@@ -280,7 +281,8 @@ export default function DemoPage() {
     async function loadData() {
       try {
         // Try to fetch from database
-        const { prisma } = await import('@/lib/prisma');
+        const prismaModule = await import('@/lib/prisma');
+        const prisma = prismaModule.default;
         const dbUser = await prisma.user.findUnique({
           where: { email: 'demo@ccq-investment.com' },
           include: {
@@ -297,7 +299,48 @@ export default function DemoPage() {
             },
           },
         });
-        if (dbUser) setUser(dbUser);
+        if (dbUser) {
+          // Normalize Prisma decimals/nullables to the UI-friendly shape
+          const normalizedLots = dbUser.lots.map((lot) => ({
+            ...lot,
+            quantity: Number(lot.quantity),
+            purchasePrice: Number(lot.purchasePrice),
+            purchaseFee: Number(lot.purchaseFee),
+            remainingQty: Number(lot.remainingQty),
+            costBasis: Number(lot.costBasis),
+            fund: {
+              ...lot.fund,
+              currentNav: Number(lot.fund.currentNav),
+              previousNav: Number(lot.fund.previousNav),
+            },
+          }));
+
+          const normalizedGoals = dbUser.goals.map((goal) => ({
+            ...goal,
+            targetAmount: Number(goal.targetAmount),
+            currentAmount: Number(goal.currentAmount),
+            deadline: goal.deadline ?? new Date(),
+            allocations: (goal.allocations as any) ?? { stocks: 0, bonds: 0, cash: 0 },
+          }));
+
+          const normalizedTxs = dbUser.transactions.map((tx) => ({
+            ...tx,
+            quantity: Number(tx.quantity),
+            price: Number(tx.price),
+            amount: Number(tx.amount),
+            fee: Number(tx.fee),
+            settlementDate: tx.settlementDate ?? tx.transactionDate,
+          }));
+
+          setUser({
+            ...mockUser,
+            ...dbUser,
+            name: dbUser.name ?? 'Người dùng',
+            lots: normalizedLots as typeof mockUser.lots,
+            goals: normalizedGoals as typeof mockUser.goals,
+            transactions: normalizedTxs as typeof mockUser.transactions,
+          });
+        }
       } catch (error) {
         // Database not available - use mock data
         console.log('ℹ️ Using mock data (database not available)');
@@ -351,38 +394,14 @@ export default function DemoPage() {
   const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold font-mono">CCQ Investment</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <nav className="hidden md:flex items-center gap-4">
-              <Link href="/demo" className="text-sm font-medium text-emerald-600">Dashboard</Link>
-              <Link href="/transactions" className="text-sm text-gray-600 hover:text-emerald-600 transition">Transactions</Link>
-              <Link href="/goals" className="text-sm text-gray-600 hover:text-emerald-600 transition">Goals</Link>
-              <Link href="/portfolio/add" className="text-sm text-gray-600 hover:text-emerald-600 transition">Add Holding</Link>
-            </nav>
-            <span className="text-sm text-gray-600">Demo: {user.name}</span>
-            <Link 
-              href="/" 
-              className="text-sm text-emerald-600 hover:text-emerald-700"
-            >
-              Trang chủ
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Portfolio Summary */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-6">Dashboard - Danh Mục Đầu Tư</h1>
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 lg:ml-64">
+        <div className="container mx-auto px-4 py-8 max-w-7xl">
+          {/* Portfolio Summary */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-6">Dashboard - Danh Mục Đầu Tư</h1>
           
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
             {/* Total Value */}
@@ -736,6 +755,7 @@ export default function DemoPage() {
               GET /api/fmarket/funds?symbol=VESAF
             </a>
           </div>
+        </div>
         </div>
       </div>
     </div>

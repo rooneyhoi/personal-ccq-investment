@@ -4,6 +4,7 @@ import { PlusCircle, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
 
 export default function AddHoldingPage() {
   const router = useRouter();
@@ -38,35 +39,18 @@ export default function AddHoldingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/demo" className="flex items-center gap-2 hover:opacity-80 transition">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center">
-              <PlusCircle className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold font-mono">CCQ Investment</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/demo" className="text-sm text-gray-600 hover:text-emerald-600 transition">
-              Dashboard
-            </Link>
-            <Link href="/" className="text-sm text-emerald-600 hover:text-emerald-700">
-              Trang chủ
-            </Link>
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 lg:ml-64">
+        <div className="container mx-auto px-4 py-8 max-w-3xl">
+          {/* Page Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">Add New Holding</h1>
+            <p className="text-gray-600">Manually add a new fund to your portfolio</p>
           </div>
-        </div>
-      </header>
 
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Add New Holding</h1>
-          <p className="text-gray-600">Manually add a new fund to your portfolio</p>
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="grid lg:grid-cols-3 gap-6">
           {/* Manual Entry Form */}
           <div className="lg:col-span-2 bg-white rounded-xl border-2 border-gray-100 shadow-sm p-6">
             <h2 className="text-xl font-bold mb-6">Manual Entry</h2>
@@ -241,6 +225,7 @@ export default function AddHoldingPage() {
               Download Template
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

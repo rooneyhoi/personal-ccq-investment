@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Target, Plus, MoreVertical, TrendingUp, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import Sidebar from '@/components/Sidebar';
 
 export default function GoalsPage() {
   const [showAddGoal, setShowAddGoal] = useState(false);
@@ -68,44 +69,27 @@ export default function GoalsPage() {
   const unallocated = totalPortfolio - totalAllocated;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/demo" className="flex items-center gap-2 hover:opacity-80 transition">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center">
-              <Target className="w-6 h-6 text-white" />
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 lg:ml-64">
+        <div className="container mx-auto px-4 py-8 max-w-7xl">
+          {/* Page Header */}
+          <div className="mb-8">
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <h1 className="text-3xl font-bold mb-2">Goals</h1>
+                <p className="text-gray-600">Manage your financial goals and track your progress</p>
+              </div>
+              <button
+                onClick={() => setShowAddGoal(true)}
+                className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition"
+              >
+                <Plus className="w-5 h-5" />
+                Add Goal
+              </button>
             </div>
-            <span className="text-xl font-bold font-mono">CCQ Investment</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/demo" className="text-sm text-gray-600 hover:text-emerald-600 transition">
-              Dashboard
-            </Link>
-            <Link href="/" className="text-sm text-emerald-600 hover:text-emerald-700">
-              Trang chủ
-            </Link>
           </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-start justify-between mb-2">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Goals</h1>
-              <p className="text-gray-600">Manage your financial goals and track your progress</p>
-            </div>
-            <button
-              onClick={() => setShowAddGoal(true)}
-              className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition"
-            >
-              <Plus className="w-5 h-5" />
-              Add Goal
-            </button>
-          </div>
-        </div>
 
         {/* Your Goals */}
         <div className="mb-8">
@@ -296,6 +280,7 @@ export default function GoalsPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
